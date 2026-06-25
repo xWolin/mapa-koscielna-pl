@@ -1,5 +1,8 @@
-# surowe dane z Overpass (duze, regenerowalne) — patrz README
+# surowe i posrednie dane (duze, regenerowalne) — patrz README
 pow_raw.json
 landuse_raw.json
+data.json
+data.js
+node_modules/
 .playwright-mcp/
 *.tmp

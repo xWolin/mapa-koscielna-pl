@@ -1,51 +1,48 @@
 # Mapa obiektów i terenów kościelnych w Polsce
 
 Interaktywna, statyczna mapa (Leaflet) + tabela obiektów kultu i terenów religijnych w Polsce,
-zbudowana z **otwartych danych OpenStreetMap**.
+z **bramką hasła** i podglądem **działki ewidencyjnej po kliknięciu**.
 
-👉 **Live:** zobacz GitHub Pages tego repo.
+👉 **Live:** GitHub Pages tego repo (wymaga hasła).
 
-## Co to jest
+## Funkcje
 
-- **~23 100** chrześcijańskich obiektów kultu (kościoły, kaplice) — w tym **~20 300 katolickich**.
-- **~10 600** terenów `landuse=religious` (działki/tereny przykościelne) jako osobna warstwa.
-- Widok **mapy** (z klastrowaniem) ↔ **tabeli**, filtry po wyznaniu i wyszukiwarka po nazwie/miejscowości,
-  linki do obiektu w OSM.
+- **Bramka hasła (szyfrowanie):** dane są **zaszyfrowane** (AES-256-GCM, klucz z hasła przez
+  PBKDF2). Hasło jest *kluczem deszyfrującym*, nie zwykłym `if` — w repo leży tylko szyfrogram
+  (`data.enc.json`). To realna ochrona także dla wrażliwszych warstw dodawanych później.
+- **Mapa ↔ Tabela**, filtr po wyznaniu, wyszukiwarka po nazwie/miejscowości, linki do OSM.
+- **Klik w punkt lub kościół → numer i obrys działki** (ULDK / geoportal GUGiK, na żywo).
+  Logika: kościół stojący na działce zwykle jest jej właścicielem — ale to **poszlaka**,
+  publiczny rejestr nie potwierdza własności.
+- ~**23 100** obiektów kultu (~20 300 katolickich) + ~**10 600** terenów `landuse=religious`.
 
-Dane wpieczone do repo (`data.js`) — strona jest w pełni statyczna, działa na GitHub Pages bez backendu
-i bez odpytywania API z przeglądarki.
+## Czego to NIE jest
 
-## Czego to NIE jest (ważne)
+To **nie** kataster własności ani rejestr „wszystkich gruntów Kościoła”. Taki kompletny zbiór
+**nie istnieje jako dane otwarte**: własność jest w księgach wieczystych (per-działka, bez
+pobierania hurtem) i w EGiB (dane właściciela niejawne publicznie). Mapa pokazuje obiekty/tereny
+kultu z OSM + działkę *pod* obiektem z ULDK.
 
-To **nie** jest kataster własności ani rejestr „wszystkich gruntów będących własnością Kościoła”.
+## Źródła i licencje
 
-Taki kompletny zbiór **nie istnieje jako dane otwarte**: własność nieruchomości jest w księgach
-wieczystych (per-działka, bez pobierania hurtem) i w ewidencji gruntów (EGiB), gdzie dane właściciela
-nie są jawne publicznie. Ta mapa pokazuje **obiekty i tereny kultu zmapowane w OSM** — bardzo dobry,
-niemal kompletny obraz *kościołów*, ale nie obejmie gruntów rolnych, plebanii bez tagów czy
-nieruchomości diecezjalnych.
+- Obiekty/tereny: © [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), migawka 2026-06-25.
+- Działki (na klik): [ULDK / GUGiK](https://uldk.gugik.gov.pl) — krajowy serwis geoportalu.
 
-### Jak (legalnie) zwiększyć pokrycie
-- **Rejestry parafii** (publiczne wykazy diecezji) → geokodowanie → dodatkowa warstwa.
-- **Komisja Majątkowa (1989–2011)** — opublikowane raporty/zestawienia przekazanych nieruchomości
-  (Sejm, NIK, dziennikarstwo śledcze) → warstwa z podaniem źródła.
-- **Działki po identyfikatorze** — jeśli masz konkretne numery działek/KW (z legalnego źródła),
-  geometrię można dociągnąć z **ULDK (geoportal)** i narysować realny obrys działki.
-
-## Źródło danych i licencja
-
-Dane © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, na licencji **ODbL**.
-Migawka pobrana 2026-06-25 przez Overpass API.
-
-## Regeneracja danych
+## Regeneracja danych i zmiana hasła
 
 ```bash
-# 1. pobierz z Overpass (obiekty kultu + landuse=religious dla PL) -> pow_raw.json, landuse_raw.json
-# 2. przetwórz do kompaktowego data.js:
-python process.py
+# 1. pobierz surowe dane z Overpass (komendy w naglowku gen_json.py) -> pow_raw.json, landuse_raw.json
+# 2. zbuduj data.json:
+python gen_json.py
+# 3. zaszyfruj WLASNYM haslem (zmiana hasla = ten sam krok z innym MAP_PW):
+MAP_PW="twoje-nowe-haslo" node encrypt.js   # -> data.enc.json
+# 4. commit data.enc.json i push (GitHub Pages odswiezy sie samo)
 ```
+
+Surowe `pow_raw.json` / `landuse_raw.json` / `data.json` są w `.gitignore` (duże, regenerowalne).
 
 ## Stack
 
-Czysty statyczny HTML/CSS/JS + [Leaflet](https://leafletjs.com) i
+Statyczny HTML/CSS/JS + [Leaflet](https://leafletjs.com) i
 [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster) (zwendorowane w `vendor/`).
+Szyfrowanie: Web Crypto (przeglądarka) ⇄ Node `crypto` (`encrypt.js`).
