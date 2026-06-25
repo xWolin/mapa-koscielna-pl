@@ -10,7 +10,9 @@ Research wieloagentowy (2026-06-25), 29 zweryfikowanych źródeł. Najważniejsz
 - **Obiekty kultu (OSM, ODbL)** — ~23,1 tys. (kościoły/kaplice). *fundament*
 - **Tereny `landuse=religious` (OSM)** — ~10,6 tys.
 - **Klasztory + właściciel/operator (Wikidata, CC0)** — ~900 (P127/P137 tylko ~40).
+- **Zabytki sakralne — rejestr NID** — ~9,3 tys. ze współrzędnymi (zlokalizowane przez Wikidata P3424) z ~20 tys. w pełnym rejestrze (CC BY 4.0 / NID). ~47% pokrycia; reszta bez współrzędnych w CSV (wymaga geokodowania adresu PRG).
 - **Działka na klik (ULDK/GUGiK)** — numer + obrys działki pod punktem (na żywo).
+- **Wniosek FOIA do KOWR** — `wniosek-FOIA-KOWR.md` (gotowy do wysłania; jedyna legalna droga do wykazu realnych gruntów przekazanych Kościołowi).
 
 ## Warstwy do dołożenia (roadmap, najwięcej za najmniej)
 1. **Wikidata pełne wzbogacenie** (CC0) — diecezja (P708), nr zabytku (P3424) dla ~14,5 tys. kościołów; join do OSM po tagu `wikidata`.

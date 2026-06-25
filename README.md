@@ -15,10 +15,13 @@ z **bramką hasła** i podglądem **działki ewidencyjnej po kliknięciu**.
   Logika: kościół stojący na działce zwykle jest jej właścicielem — ale to **poszlaka**,
   publiczny rejestr nie potwierdza własności.
 - Warstwy: ~**23 100** obiektów kultu (~20 300 katolickich), ~**10 600** terenów
-  `landuse=religious`, ~**900 klasztorów + właściciel/operator z Wikidata** (CC0).
+  `landuse=religious`, ~**900 klasztorów + właściciel/operator z Wikidata** (CC0),
+  ~**9 300 zabytków sakralnych z rejestru NID** (zlokalizowane przez Wikidata P3424;
+  z ~**20 000** w pełnym rejestrze → ok. 47%, reszta bez współrzędnych do geokodowania).
 
-Pełna analiza źródeł (co da się legalnie zdobyć, czego nie, roadmap kolejnych warstw,
-droga FOIA do KOWR): [`ZRODLA-DANYCH.md`](ZRODLA-DANYCH.md).
+Pełna analiza źródeł (co da się legalnie zdobyć, czego nie, roadmap kolejnych warstw):
+[`ZRODLA-DANYCH.md`](ZRODLA-DANYCH.md). Gotowy wniosek o realne grunty Kościoła
+(jedyna legalna droga): [`wniosek-FOIA-KOWR.md`](wniosek-FOIA-KOWR.md).
 
 ## Czego to NIE jest
 
@@ -40,6 +43,7 @@ kultu z OSM + działkę *pod* obiektem z ULDK.
 # 3. zbuduj data.json:
 python gen_json.py
 python process_wd.py        # dokleja warstwe 'wd' (klasztory + wlasciciel) jesli jest wd_raw.csv
+python process_nid.py       # dokleja warstwe 'nid' (zabytki sakralne) jesli sa nid_wd_raw.csv / nid_raw.csv
 # 4. zaszyfruj WLASNYM haslem (zmiana hasla = ten sam krok z innym MAP_PW):
 MAP_PW="twoje-nowe-haslo" node encrypt.js   # -> data.enc.json
 # 5. commit data.enc.json i push (GitHub Pages odswiezy sie samo)

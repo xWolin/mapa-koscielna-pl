@@ -2,6 +2,8 @@
 pow_raw.json
 landuse_raw.json
 wd_raw.csv
+nid_raw.csv
+nid_wd_raw.csv
 data.json
 data.js
 node_modules/
