@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mapa obiektów i terenów kościelnych w Polsce (OSM)</title>
+<link rel="stylesheet" href="vendor/leaflet.css" />
+<link rel="stylesheet" href="vendor/MarkerCluster.css" />
+<link rel="stylesheet" href="vendor/MarkerCluster.Default.css" />
+<style>
+  :root{--ink:#1b2430;--muted:#6b7785;--line:#e3e7ec;--cat:#b91c1c;--oth:#2563eb;--land:#16a34a;--bg:#f6f7f9;}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+  header{padding:10px 14px;background:#fff;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+  header h1{font-size:16px;margin:0;font-weight:700}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--muted)}
+  .chip b{color:var(--ink)}
+  .note{font-size:11.5px;color:var(--muted);background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:5px 9px;max-width:760px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:0;background:#fff;padding:6px 14px;font-size:13px;cursor:pointer;color:var(--muted)}
+  .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+  select,input[type=search]{font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  input[type=search]{min-width:200px}
+  label.cb{font-size:13px;color:var(--muted);display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+  #count{font-size:12.5px;color:var(--muted);margin-left:auto}
+  main{position:absolute;left:0;right:0;bottom:0;top:0;display:flex;flex-direction:column}
+  #wrap{flex:1;min-height:0;position:relative}
+  #map{position:absolute;inset:0}
+  #tableView{position:absolute;inset:0;overflow:auto;background:#fff;display:none;padding:0 0 60px}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{text-align:left;padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{position:sticky;top:0;background:#fff;z-index:1;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+  tr:hover td{background:#f9fafb}
+  .badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;color:#fff}
+  .b-cat{background:var(--cat)}.b-oth{background:var(--oth)}
+  .pager{display:flex;gap:8px;align-items:center;justify-content:center;padding:12px;font-size:13px;color:var(--muted)}
+  .pager button{padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
+  .pager button:disabled{opacity:.4;cursor:default}
+  a{color:var(--oth);text-decoration:none}a:hover{text-decoration:underline}
+  .legend{position:absolute;right:10px;bottom:18px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;z-index:500;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  footer{font-size:11px;color:var(--muted);padding:6px 14px;background:#fff;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>⛪ Obiekty i tereny kościelne w Polsce</h1>
+    <div class="chips" id="chips"></div>
+    <div class="note"><b>Uwaga o danych:</b> to <b>obiekty kultu i tereny religijne z OpenStreetMap</b> (kościoły, kaplice, działki przykościelne), <b>nie</b> kataster własności. Pokrywa większość kościołów, ale nie jest rejestrem wszystkich gruntów będących własnością Kościoła (te dane nie są publicznie dostępne).</div>
+  </header>
+  <div class="toolbar">
+    <div class="seg" role="tablist">
+      <button id="btnMap" aria-pressed="true">🗺️ Mapa</button>
+      <button id="btnTable" aria-pressed="false">📋 Tabela</button>
+    </div>
+    <select id="fDenom"><option value="">Wszystkie wyznania</option></select>
+    <input type="search" id="fSearch" placeholder="Szukaj: nazwa / miejscowość…" />
+    <label class="cb"><input type="checkbox" id="fLanduse" /> Pokaż tereny (landuse)</label>
+    <span id="count"></span>
+  </div>
+  <div id="wrap">
+    <div id="map"></div>
+    <div id="tableView"></div>
+    <div class="legend">
+      <div><span class="dot" style="background:#b91c1c"></span>katolickie</div>
+      <div><span class="dot" style="background:#2563eb"></span>inne chrześcijańskie</div>
+      <div><span class="dot" style="background:#16a34a"></span>teren (landuse)</div>
+    </div>
+  </div>
+  <footer>Dane: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL). Migawka z 2026-06-25. Generowane statycznie — bez gromadzenia danych o użytkownikach.</footer>
+</main>
+
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/markercluster.js"></script>
+<script src="data.js"></script>
+<script>
+const POW = window.CHURCH_DATA || [];
+const LAND = window.LANDUSE_DATA || [];
+const PAGE_SIZE = 200;
+const DENOM_LABELS = {roman_catholic:"rzymskokatolickie",catholic:"katolickie",greek_catholic:"greckokatolickie",orthodox:"prawosławne",lutheran:"luterańskie",jehovahs_witness:"Świadkowie Jehowy",pentecostal:"zielonoświątkowe",baptist:"baptystyczne",methodist:"metodystyczne",adventist:"adwentystyczne","":"(brak wyznania)"};
+
+// stat chips
+const cat = POW.filter(p=>p.k).length;
+document.getElementById("chips").innerHTML =
+  `<span class="chip"><b>${POW.length.toLocaleString("pl")}</b> obiektów kultu</span>`+
+  `<span class="chip"><b>${cat.toLocaleString("pl")}</b> katolickich</span>`+
+  `<span class="chip"><b>${LAND.length.toLocaleString("pl")}</b> terenów religijnych</span>`;
+
+// denom filter options
+const denomCounts = {};
+POW.forEach(p=>{const d=p.d||"";denomCounts[d]=(denomCounts[d]||0)+1;});
+const fDenom=document.getElementById("fDenom");
+Object.entries(denomCounts).sort((a,b)=>b[1]-a[1]).forEach(([d,n])=>{
+  const o=document.createElement("option");o.value=d;
+  o.textContent=`${DENOM_LABELS[d]||d||"(brak)"} (${n})`;fDenom.appendChild(o);
+});
+
+// map
+const map=L.map("map",{preferCanvas:true}).setView([52.0,19.3],6);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+const powCluster=L.markerClusterGroup({chunkedLoading:true,maxClusterRadius:50});
+const landCluster=L.markerClusterGroup({chunkedLoading:true,maxClusterRadius:60});
+map.addLayer(powCluster);
+
+const osmUrl=(t,i)=>{const m={n:"node",w:"way",r:"relation"};return `https://www.openstreetmap.org/${m[t]||"node"}/${i}`;};
+const dotIcon=(color)=>L.divIcon({className:"",html:`<span style="display:block;width:11px;height:11px;border-radius:50%;background:${color};border:1.5px solid #fff;box-shadow:0 0 2px rgba(0,0,0,.5)"></span>`,iconSize:[11,11]});
+const catIcon=dotIcon("#b91c1c"),othIcon=dotIcon("#2563eb"),landIcon=dotIcon("#16a34a");
+
+function powPopup(p){
+  return `<b>${p.n||"(bez nazwy)"}</b><br>`+
+    `${DENOM_LABELS[p.d]||p.d||"wyznanie nieznane"}`+(p.c?` · ${p.c}`:"")+
+    `<br><a href="${osmUrl(p.t,p.i)}" target="_blank" rel="noopener">OSM ↗</a>`;
+}
+
+let filtered=POW;
+function applyFilter(){
+  const dv=fDenom.value, q=document.getElementById("fSearch").value.trim().toLowerCase();
+  filtered=POW.filter(p=>{
+    if(dv && (p.d||"")!==dv) return false;
+    if(q && !((p.n||"").toLowerCase().includes(q)||(p.c||"").toLowerCase().includes(q))) return false;
+    return true;
+  });
+  // map markers
+  powCluster.clearLayers();
+  const ms=filtered.map(p=>L.marker([p.y,p.x],{icon:p.k?catIcon:othIcon}).bindPopup(()=>powPopup(p)));
+  powCluster.addLayers(ms);
+  document.getElementById("count").textContent=`Pokazano ${filtered.length.toLocaleString("pl")} z ${POW.length.toLocaleString("pl")} obiektów`;
+  page=0; if(tableMode) renderTable();
+}
+
+// landuse toggle
+document.getElementById("fLanduse").addEventListener("change",e=>{
+  if(e.target.checked){
+    if(landCluster.getLayers().length===0)
+      landCluster.addLayers(LAND.map(p=>L.marker([p.y,p.x],{icon:landIcon}).bindPopup(`<b>${p.n||"teren religijny"}</b><br><a href="${osmUrl(p.t,p.i)}" target="_blank" rel="noopener">OSM ↗</a>`)));
+    map.addLayer(landCluster);
+  } else map.removeLayer(landCluster);
+});
+
+// table
+let page=0, tableMode=false;
+function renderTable(){
+  const tv=document.getElementById("tableView");
+  const pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));
+  if(page>=pages)page=pages-1;
+  const rows=filtered.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE).map(p=>
+    `<tr><td>${p.n||"<i style='color:#9aa4b0'>(bez nazwy)</i>"}</td>`+
+    `<td><span class="badge ${p.k?"b-cat":"b-oth"}">${DENOM_LABELS[p.d]||p.d||"?"}</span></td>`+
+    `<td>${p.c||""}</td>`+
+    `<td><a href="${osmUrl(p.t,p.i)}" target="_blank" rel="noopener">OSM ↗</a></td></tr>`).join("");
+  tv.innerHTML=`<table><thead><tr><th>Nazwa</th><th>Wyznanie</th><th>Miejscowość</th><th>Źródło</th></tr></thead><tbody>${rows}</tbody></table>`+
+    `<div class="pager"><button id="prev" ${page<=0?"disabled":""}>‹ Poprzednia</button>`+
+    `<span>Strona ${page+1} / ${pages}</span>`+
+    `<button id="next" ${page>=pages-1?"disabled":""}>Następna ›</button></div>`;
+  const prev=document.getElementById("prev"),next=document.getElementById("next");
+  if(prev)prev.onclick=()=>{page--;renderTable();};
+  if(next)next.onclick=()=>{page++;renderTable();};
+}
+function setMode(t){
+  tableMode=t;
+  document.getElementById("btnMap").setAttribute("aria-pressed",String(!t));
+  document.getElementById("btnTable").setAttribute("aria-pressed",String(t));
+  document.getElementById("map").style.display=t?"none":"block";
+  document.getElementById("tableView").style.display=t?"block":"none";
+  document.querySelector(".legend").style.display=t?"none":"block";
+  if(t)renderTable(); else map.invalidateSize();
+}
+document.getElementById("btnMap").onclick=()=>setMode(false);
+document.getElementById("btnTable").onclick=()=>setMode(true);
+fDenom.onchange=applyFilter;
+document.getElementById("fSearch").addEventListener("input",()=>{clearTimeout(window.__t);window.__t=setTimeout(applyFilter,200);});
+
+applyFilter();
+</script>
+</body>
+</html>

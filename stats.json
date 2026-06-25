@@ -1,0 +1,58 @@
+{
+  "total": 23101,
+  "catholic": 20280,
+  "other_christian": 2821,
+  "no_coords_skipped": 0,
+  "landuse": 10607,
+  "top_denominations": [
+    [
+      "roman_catholic",
+      19511
+    ],
+    [
+      "(brak)",
+      1167
+    ],
+    [
+      "catholic",
+      440
+    ],
+    [
+      "orthodox",
+      405
+    ],
+    [
+      "jehovahs_witness",
+      338
+    ],
+    [
+      "lutheran",
+      278
+    ],
+    [
+      "greek_catholic",
+      148
+    ],
+    [
+      "pentecostal",
+      147
+    ],
+    [
+      "roman_catholic;greek_catholic",
+      93
+    ],
+    [
+      "evangelical",
+      75
+    ],
+    [
+      "baptist",
+      65
+    ],
+    [
+      "polish_catholic",
+      64
+    ]
+  ],
+  "data_bytes": 3814208
+}
