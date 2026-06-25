@@ -16,8 +16,9 @@ z **bramką hasła** i podglądem **działki ewidencyjnej po kliknięciu**.
   publiczny rejestr nie potwierdza własności.
 - Warstwy: ~**23 100** obiektów kultu (~20 300 katolickich), ~**10 600** terenów
   `landuse=religious`, ~**900 klasztorów + właściciel/operator z Wikidata** (CC0),
-  ~**9 300 zabytków sakralnych z rejestru NID** (zlokalizowane przez Wikidata P3424;
-  z ~**20 000** w pełnym rejestrze → ok. 47%, reszta bez współrzędnych do geokodowania).
+  ~**14 700 zabytków sakralnych z rejestru NID** (~9,3 tys. dokładnych z Wikidata P3424
+  + ~5,4 tys. dogeokodowanych adresem przez geokoder GUGiK; ~**86%** rejestru sakralnego).
+  Punkty oznaczone precyzją: dokładny vs „≈ środek miejscowości".
 
 Pełna analiza źródeł (co da się legalnie zdobyć, czego nie, roadmap kolejnych warstw):
 [`ZRODLA-DANYCH.md`](ZRODLA-DANYCH.md). Gotowy wniosek o realne grunty Kościoła
@@ -43,7 +44,9 @@ kultu z OSM + działkę *pod* obiektem z ULDK.
 # 3. zbuduj data.json:
 python gen_json.py
 python process_wd.py        # dokleja warstwe 'wd' (klasztory + wlasciciel) jesli jest wd_raw.csv
-python process_nid.py       # dokleja warstwe 'nid' (zabytki sakralne) jesli sa nid_wd_raw.csv / nid_raw.csv
+python process_nid.py       # warstwa 'nid' z Wikidata (dokladne) jesli sa nid_wd_raw.csv / nid_raw.csv
+python geocode_nid.py       # (opcjonalnie, dlugie) geokoduje reszte rejestru NID przez GUGiK -> nid_geo.csv
+python process_nid_merge.py # scala geokod do 'nid' (dedup przestrzenny, flaga precyzji)
 # 4. zaszyfruj WLASNYM haslem (zmiana hasla = ten sam krok z innym MAP_PW):
 MAP_PW="twoje-nowe-haslo" node encrypt.js   # -> data.enc.json
 # 5. commit data.enc.json i push (GitHub Pages odswiezy sie samo)

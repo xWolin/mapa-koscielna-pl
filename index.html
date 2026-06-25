@@ -105,7 +105,8 @@
       <div><span class="dot" style="background:#2563eb"></span>inne chrześcijańskie</div>
       <div><span class="dot" style="background:#16a34a"></span>teren (landuse)</div>
       <div><span class="dot" style="background:#b45309"></span>klasztor (Wikidata)</div>
-      <div><span class="dot" style="background:#0d9488"></span>zabytek sakralny (NID)</div>
+      <div><span class="dot" style="background:#0d9488"></span>zabytek NID (dokładny)</div>
+      <div><span class="dot" style="background:#5eead4"></span>zabytek NID (≈ miejscowość)</div>
       <div><span class="pll"></span>działka (klik)</div>
     </div>
   </div>
@@ -150,10 +151,14 @@ let POW=[], LAND=[], WD=[], NID=[], map, powCluster, landCluster, wikiCluster, n
 
 const osmUrl=(t,i)=>{const m={n:"node",w:"way",r:"relation"};return `https://www.openstreetmap.org/${m[t]||"node"}/${i}`;};
 const dotIcon=c=>L.divIcon({className:"",html:`<span style="display:block;width:11px;height:11px;border-radius:50%;background:${c};border:1.5px solid #fff;box-shadow:0 0 2px rgba(0,0,0,.5)"></span>`,iconSize:[11,11]});
-const catIcon=dotIcon("#b91c1c"), othIcon=dotIcon("#2563eb"), landIcon=dotIcon("#16a34a"), wdIcon=dotIcon("#b45309"), nidIcon=dotIcon("#0d9488");
+const catIcon=dotIcon("#b91c1c"), othIcon=dotIcon("#2563eb"), landIcon=dotIcon("#16a34a"), wdIcon=dotIcon("#b45309"), nidIcon=dotIcon("#0d9488"), nidTownIcon=dotIcon("#5eead4");
 function nidPopup(o){
+  const prec = o.p==="exact" ? "📍 lokalizacja dokładna"
+    : o.p==="address" ? "📍 geokod adresu (GUGiK)"
+    : "≈ środek miejscowości (przybliżone)";
+  const link = o.q ? `<br><a href="https://www.wikidata.org/wiki/${o.q}" target="_blank" rel="noopener">Wikidata ↗</a>` : "";
   return `<b>${o.n||"(obiekt)"}</b><br>🏺 <b>Rejestr zabytków:</b> ${o.r||"—"}`+
-    `<br><a href="https://www.wikidata.org/wiki/${o.q}" target="_blank" rel="noopener">Wikidata ↗</a>`;
+    `<br><span style="color:#6b7785">${prec}</span>${link}`;
 }
 function wdPopup(w){
   const parts=[`<b>${w.n||"(obiekt)"}</b>`];
@@ -298,7 +303,7 @@ function initApp(data){
     if(e.target.checked){
       if(nidCluster.getLayers().length===0)
         nidCluster.addLayers(NID.map(o=>{
-          const mk=L.marker([o.y,o.x],{icon:nidIcon}).bindPopup(nidPopup(o));
+          const mk=L.marker([o.y,o.x],{icon:o.p==="town"?nidTownIcon:nidIcon}).bindPopup(nidPopup(o));
           mk.on("popupopen", async ev=>{
             const t=ev.target; if(t._pdone) return;
             try{ const r=await fetchParcel(o.y,o.x); t._pdone=true; t.setPopupContent(nidPopup(o)+`<div class="pcl">📐 <b>Działka:</b> ${r.id}</div>`); drawParcel(r); }

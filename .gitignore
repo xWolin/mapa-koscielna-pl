@@ -9,3 +9,5 @@ data.js
 node_modules/
 .playwright-mcp/
 *.tmp
+
+nid_geo.csv
