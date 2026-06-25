@@ -1,6 +1,7 @@
 # surowe i posrednie dane (duze, regenerowalne) — patrz README
 pow_raw.json
 landuse_raw.json
+wd_raw.csv
 data.json
 data.js
 node_modules/

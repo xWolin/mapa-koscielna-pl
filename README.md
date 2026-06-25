@@ -14,7 +14,11 @@ z **bramką hasła** i podglądem **działki ewidencyjnej po kliknięciu**.
 - **Klik w punkt lub kościół → numer i obrys działki** (ULDK / geoportal GUGiK, na żywo).
   Logika: kościół stojący na działce zwykle jest jej właścicielem — ale to **poszlaka**,
   publiczny rejestr nie potwierdza własności.
-- ~**23 100** obiektów kultu (~20 300 katolickich) + ~**10 600** terenów `landuse=religious`.
+- Warstwy: ~**23 100** obiektów kultu (~20 300 katolickich), ~**10 600** terenów
+  `landuse=religious`, ~**900 klasztorów + właściciel/operator z Wikidata** (CC0).
+
+Pełna analiza źródeł (co da się legalnie zdobyć, czego nie, roadmap kolejnych warstw,
+droga FOIA do KOWR): [`ZRODLA-DANYCH.md`](ZRODLA-DANYCH.md).
 
 ## Czego to NIE jest
 
@@ -32,11 +36,13 @@ kultu z OSM + działkę *pod* obiektem z ULDK.
 
 ```bash
 # 1. pobierz surowe dane z Overpass (komendy w naglowku gen_json.py) -> pow_raw.json, landuse_raw.json
-# 2. zbuduj data.json:
+# 2. (opcjonalnie) pobierz Wikidata (komenda w naglowku process_wd.py) -> wd_raw.csv
+# 3. zbuduj data.json:
 python gen_json.py
-# 3. zaszyfruj WLASNYM haslem (zmiana hasla = ten sam krok z innym MAP_PW):
+python process_wd.py        # dokleja warstwe 'wd' (klasztory + wlasciciel) jesli jest wd_raw.csv
+# 4. zaszyfruj WLASNYM haslem (zmiana hasla = ten sam krok z innym MAP_PW):
 MAP_PW="twoje-nowe-haslo" node encrypt.js   # -> data.enc.json
-# 4. commit data.enc.json i push (GitHub Pages odswiezy sie samo)
+# 5. commit data.enc.json i push (GitHub Pages odswiezy sie samo)
 ```
 
 Surowe `pow_raw.json` / `landuse_raw.json` / `data.json` są w `.gitignore` (duże, regenerowalne).

@@ -84,6 +84,7 @@
     <select id="fDenom"><option value="">Wszystkie wyznania</option></select>
     <input type="search" id="fSearch" placeholder="Szukaj: nazwa / miejscowość…" />
     <label class="cb"><input type="checkbox" id="fLanduse" /> Tereny (landuse)</label>
+    <label class="cb"><input type="checkbox" id="fWiki" /> 🏛️ Klasztory + właściciel (Wikidata)</label>
     <span id="count"></span>
   </div>
   <div id="wrap">
@@ -93,6 +94,7 @@
       <div><span class="dot" style="background:#b91c1c"></span>katolickie</div>
       <div><span class="dot" style="background:#2563eb"></span>inne chrześcijańskie</div>
       <div><span class="dot" style="background:#16a34a"></span>teren (landuse)</div>
+      <div><span class="dot" style="background:#b45309"></span>klasztor (Wikidata)</div>
       <div><span class="pll"></span>działka (klik)</div>
     </div>
   </div>
@@ -133,11 +135,19 @@ gatePw.focus();
 /* ---------- Aplikacja (po odszyfrowaniu) ---------- */
 const DENOM_LABELS={roman_catholic:"rzymskokatolickie",catholic:"katolickie",greek_catholic:"greckokatolickie",orthodox:"prawosławne",lutheran:"luterańskie",jehovahs_witness:"Świadkowie Jehowy",pentecostal:"zielonoświątkowe",baptist:"baptystyczne",methodist:"metodystyczne",adventist:"adwentystyczne","":"(brak wyznania)"};
 const PAGE_SIZE=200;
-let POW=[], LAND=[], map, powCluster, landCluster, parcelLayer, filtered=[], page=0, tableMode=false;
+let POW=[], LAND=[], WD=[], map, powCluster, landCluster, wikiCluster, parcelLayer, filtered=[], page=0, tableMode=false;
 
 const osmUrl=(t,i)=>{const m={n:"node",w:"way",r:"relation"};return `https://www.openstreetmap.org/${m[t]||"node"}/${i}`;};
 const dotIcon=c=>L.divIcon({className:"",html:`<span style="display:block;width:11px;height:11px;border-radius:50%;background:${c};border:1.5px solid #fff;box-shadow:0 0 2px rgba(0,0,0,.5)"></span>`,iconSize:[11,11]});
-const catIcon=dotIcon("#b91c1c"), othIcon=dotIcon("#2563eb"), landIcon=dotIcon("#16a34a");
+const catIcon=dotIcon("#b91c1c"), othIcon=dotIcon("#2563eb"), landIcon=dotIcon("#16a34a"), wdIcon=dotIcon("#b45309");
+function wdPopup(w){
+  const parts=[`<b>${w.n||"(obiekt)"}</b>`];
+  if(w.o) parts.push(`👑 Właściciel: ${w.o}`);
+  if(w.op) parts.push(`⚙️ Operator: ${w.op}`);
+  if(w.r) parts.push(`🏛️ Rejestr zabytków: ${w.r}`);
+  parts.push(`<a href="https://www.wikidata.org/wiki/${w.q}" target="_blank" rel="noopener">Wikidata ↗</a>`);
+  return parts.join("<br>");
+}
 
 /* WKT (SRID=4326) -> tablice pierscieni [[lat,lon],...] dla Leaflet */
 function wktRings(wkt){
@@ -220,7 +230,7 @@ function setMode(t){
 }
 
 function initApp(data){
-  POW=data.pow||[]; LAND=data.land||[];
+  POW=data.pow||[]; LAND=data.land||[]; WD=data.wd||[];
   const cat=POW.filter(p=>p.k).length;
   document.getElementById("chips").innerHTML=
     `<span class="chip"><b>${POW.length.toLocaleString("pl")}</b> obiektów kultu</span>`+
@@ -236,6 +246,7 @@ function initApp(data){
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
   powCluster=L.markerClusterGroup({chunkedLoading:true,maxClusterRadius:50}).addTo(map);
   landCluster=L.markerClusterGroup({chunkedLoading:true,maxClusterRadius:60});
+  wikiCluster=L.markerClusterGroup({chunkedLoading:true,maxClusterRadius:50});
   parcelLayer=L.layerGroup().addTo(map);
 
   // Klik w DOWOLNY punkt mapy -> dzialka pod kursorem (numer + obrys)
@@ -251,6 +262,21 @@ function initApp(data){
         landCluster.addLayers(LAND.map(p=>L.marker([p.y,p.x],{icon:landIcon}).bindPopup(`<b>${p.n||"teren religijny"}</b><br><a href="${osmUrl(p.t,p.i)}" target="_blank" rel="noopener">OSM ↗</a>`)));
       map.addLayer(landCluster);
     } else map.removeLayer(landCluster);
+  });
+  document.getElementById("fWiki").addEventListener("change",e=>{
+    if(e.target.checked){
+      if(wikiCluster.getLayers().length===0)
+        wikiCluster.addLayers(WD.map(w=>{
+          const mk=L.marker([w.y,w.x],{icon:wdIcon}).bindPopup(wdPopup(w));
+          mk.on("popupopen", async ev=>{
+            const t=ev.target; if(t._pdone) return;
+            try{ const r=await fetchParcel(w.y,w.x); t._pdone=true; t.setPopupContent(wdPopup(w)+`<div class="pcl">📐 <b>Działka:</b> ${r.id}</div>`); drawParcel(r); }
+            catch(_){ /* brak działki — zostaw popup bez zmian */ }
+          });
+          return mk;
+        }));
+      map.addLayer(wikiCluster);
+    } else map.removeLayer(wikiCluster);
   });
   document.getElementById("btnMap").onclick=()=>setMode(false);
   document.getElementById("btnTable").onclick=()=>setMode(true);
